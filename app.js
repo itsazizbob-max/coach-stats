@@ -3291,11 +3291,11 @@ async function runAnalysisStage(source, match, sessionRequestId) {
           throw localError;
         }
         console.warn(
-              "On-device analysis failed; falling back to Firebase AI Logic Cloud.",
+          "On-device analysis failed; falling back to Firebase AI Logic Cloud.",
           localError,
         );
         activeSource = "cloud";
-            result.loadingNote = "On-device analysis failed — falling back to Firebase AI Logic Cloud…";
+        result.loadingNote = "On-device analysis failed — falling back to Firebase AI Logic Cloud…";
         render();
         const fallbackResult = await withAnalysisTimeout(
           quickCloudFallbackModel.generateContent(localPrompt),
