@@ -3109,7 +3109,7 @@ function analysisStageFailureMessage(error, source) {
   if (httpStatus) {
     const detail = getSafeAnalysisErrorDetail(error);
     const diagnosis = source === "cloud" && httpStatus === "401"
-      ? " Check the production App Check provider and Firebase API key restrictions."
+      ? " Verify APP_CHECK_SITE_KEY exactly matches the reCAPTCHA Enterprise site key registered for this Firebase Web app in the same project."
       : "";
     return `${source === "local" ? "Local" : "Cloud"} analysis failed (HTTP ${httpStatus}).${detail ? ` ${detail}` : ""}${diagnosis}`;
   }

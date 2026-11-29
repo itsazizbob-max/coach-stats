@@ -1,4 +1,4 @@
-const CACHE_NAME = "coach-stats-v43";
+const CACHE_NAME = "coach-stats-v46";
 const FIREBASE_SDK_URLS = [
   "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js",
   "https://www.gstatic.com/firebasejs/13.4.0/firebase-app-check.js",
@@ -37,13 +37,15 @@ const SUPPORT_FILES = [
 const APP_FILES = [
   "./",
   "./index.html",
-  "./style.css?v=26",
-  "./app.js?v=42",
+  "./style.css?v=28",
+  "./app.js?v=43",
   "./firebase-config.js",
   "./assets/coach-stats-logo.svg",
   "./assets/stadium-hero.jpg",
   "./assets/tactical-backdrop.jpg",
   "./assets/match-arena.jpg",
+  "./assets/blaugrana-stadium.jpg",
+  "./assets/analytics-tunnel.jpg",
   "./assets/mourinho-4k.jpg",
   "./assets/football-players-4k.jpg",
 ];
