@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="4096" height="4096" viewBox="0 0 512 512" fill="none">
+  <title>Coach Stats football analytics logo</title>
+  <defs>
+    <linearGradient id="shield" x1="86" y1="52" x2="425" y2="452" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#38BDF8"/>
+      <stop offset=".48" stop-color="#2563EB"/>
+      <stop offset="1" stop-color="#7C3AED"/>
+    </linearGradient>
+    <linearGradient id="bars" x1="175" y1="302" x2="348" y2="416" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#67E8F9"/>
+      <stop offset=".55" stop-color="#60A5FA"/>
+      <stop offset="1" stop-color="#FBBF24"/>
+    </linearGradient>
+    <radialGradient id="field" cx="0" cy="0" r="1" gradientTransform="matrix(0 328 -268 0 256 99)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#16365D"/>
+      <stop offset="1" stop-color="#091426"/>
+    </radialGradient>
+    <linearGradient id="ball" x1="187" y1="128" x2="322" y2="304" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF"/>
+      <stop offset="1" stop-color="#CBD5E1"/>
+    </linearGradient>
+    <clipPath id="shieldClip">
+      <path d="M256 31 433 96v151c0 104-67 181-177 224C146 428 79 351 79 247V96l177-65Z"/>
+    </clipPath>
+    <filter id="glow" x="85" y="35" width="342" height="411" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="17"/>
+    </filter>
+  </defs>
+  <path d="M256 18 447 88v159c0 113-74 198-191 243C139 445 65 360 65 247V88l191-70Z" fill="#07101E" stroke="url(#shield)" stroke-width="12"/>
+  <path d="M256 31 433 96v151c0 104-67 181-177 224C146 428 79 351 79 247V96l177-65Z" fill="url(#field)"/>
+  <g clip-path="url(#shieldClip)">
+    <path d="M256 59v349M102 233h308M133 114l246 241M379 114 133 355" stroke="#93C5FD" stroke-opacity=".09" stroke-width="3"/>
+    <path d="M108 238c0-82 66-148 148-148s148 66 148 148-66 148-148 148-148-66-148-148Z" stroke="#93C5FD" stroke-opacity=".12" stroke-width="3"/>
+    <path d="M256 89c48 40 73 91 73 149s-25 109-73 149c-48-40-73-91-73-149s25-109 73-149Z" fill="#38BDF8" fill-opacity=".08"/>
+    <path d="M148 376h216" stroke="#CBD5E1" stroke-opacity=".35" stroke-width="4" stroke-linecap="round"/>
+    <g opacity=".22" filter="url(#glow)">
+      <path d="m166 375 45-32 44-26 44-29 46-31" stroke="#38BDF8" stroke-linecap="round" stroke-width="19"/>
+    </g>
+    <path d="M169 375v-31h34v31M215 375v-53h34v53M261 375v-78h34v78M307 375v-105h34v105" fill="url(#bars)" stroke="#DFF7FF" stroke-opacity=".75" stroke-width="3" stroke-linejoin="round"/>
+  </g>
+  <circle cx="256" cy="215" r="91" fill="#07101E" fill-opacity=".55"/>
+  <circle cx="256" cy="211" r="82" fill="url(#ball)" stroke="#F8FAFC" stroke-width="6"/>
+  <path d="m256 176 34 25-13 40h-42l-13-40 34-25Z" fill="#10233D"/>
+  <path d="m256 129 25 18 9 29-34-25-34 25 9-29 25-18ZM180 184l26-4 16 21 13 40-28-15-20-24-7-18ZM207 272l18-23h42l18 23-19 20h-40l-19-20ZM332 184l-26-4-16 21-13 40 28-15 20-24 7-18Z" fill="#10233D"/>
+  <path d="m256 129 25 18 9 29M180 184l26-4 16 21M332 184l-26-4-16 21M207 272l18-23M305 272l-18-23" stroke="#F8FAFC" stroke-opacity=".68" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="256" cy="211" r="86" stroke="#38BDF8" stroke-opacity=".72" stroke-width="3"/>
+  <path d="m256 18 14 5-14 8-14-8 14-5Z" fill="#FBBF24"/>
+</svg>
