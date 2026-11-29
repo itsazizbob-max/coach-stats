@@ -34,6 +34,11 @@ App Check debug mode is enabled only on `localhost` and `127.0.0.1`. Register
 the browser-generated debug token in Firebase Console for local testing only;
 never store that token in the repository.
 
+For Cloud HTTP errors, the app displays the Firebase server reason when
+available, with API keys and bearer/JWT tokens redacted. For HTTP 401, use that
+message to check the production App Check provider/site key and Firebase API
+key restrictions. Do not copy or share request headers or App Check tokens.
+
 ## Run locally
 
 From this directory, start a static server:

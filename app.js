@@ -3047,6 +3047,32 @@ function logAnalysisFailure(source, error) {
   );
 }
 
+function getSafeAnalysisErrorDetail(error) {
+  const serverResponse = error?.customData?.serverResponse;
+  let detail = "";
+  if (typeof serverResponse === "string") {
+    try {
+      const payload = JSON.parse(serverResponse);
+      detail = payload?.error?.message || payload?.error?.status || "";
+    } catch {
+      const message = serverResponse.match(/"message"\s*:\s*"([^"]{1,240})"/i);
+      detail = message?.[1] || "";
+    }
+  }
+  if (!detail) {
+    detail = String(error?.message || "");
+  }
+  return detail
+    .replace(/AIza[0-9A-Za-z_-]{20,}/g, "[redacted key]")
+    .replace(/6L[0-9A-Za-z_-]{20,}/g, "[redacted key]")
+    .replace(/\b(access_token|id_token|token|key)\s*[=:]\s*[^&\s,;]+/gi, "$1=[redacted]")
+    .replace(/\bBearer\s+\S+/gi, "Bearer [redacted]")
+    .replace(/\beyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g, "[redacted token]")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 240);
+}
+
 function withAnalysisTimeout(promise, timeoutMs, source) {
   let timeoutId;
   const timeout = new Promise((_, reject) => {
@@ -3081,7 +3107,11 @@ function analysisStageFailureMessage(error, source) {
   }
   const httpStatus = getAnalysisHttpStatus(error);
   if (httpStatus) {
-    return `${source === "local" ? "Local" : "Cloud"} analysis failed (HTTP ${httpStatus}).`;
+    const detail = getSafeAnalysisErrorDetail(error);
+    const diagnosis = source === "cloud" && httpStatus === "401"
+      ? " Check the production App Check provider and Firebase API key restrictions."
+      : "";
+    return `${source === "local" ? "Local" : "Cloud"} analysis failed (HTTP ${httpStatus}).${detail ? ` ${detail}` : ""}${diagnosis}`;
   }
   const firebaseCode = error?.code;
   return firebaseCode
