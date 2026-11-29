@@ -126,6 +126,8 @@ function createAnalysisStageState() {
     errorMessage: "",
     errorCode: "",
     inferenceSource: "",
+    fallbackUsed: false,
+    loadingNote: "",
     elapsedMs: null,
     startedAt: null,
     timerId: null,
@@ -146,6 +148,7 @@ const connectionIndicator = document.querySelector("#connection-indicator");
 const connectionLabel = document.querySelector("#connection-label");
 let auth;
 let localAnalysisModel;
+let quickCloudFallbackModel;
 let cloudAnalysisModel;
 let localModelWarmupPromise = null;
 let localModelWarmupReady = false;
@@ -196,6 +199,13 @@ try {
     inCloudParams: {
       model: MODEL_NAME,
       systemInstruction: buildCloudAnalysisSystemPrompt(),
+    },
+  });
+  quickCloudFallbackModel = getGenerativeModel(ai, {
+    mode: InferenceMode.ONLY_IN_CLOUD,
+    inCloudParams: {
+      model: MODEL_NAME,
+      systemInstruction: buildLocalAnalysisSystemPrompt(),
     },
   });
 } catch (error) {
@@ -1796,9 +1806,19 @@ function cloudAnalysisMarkup(analysis, match) {
 function analysisStageMarkup(source, match) {
   const isLocal = source === "local";
   const result = analysisStages[source];
-  const title = isLocal ? "Quick on-device analysis" : "Full Cloud analysis";
-  const badge = isLocal ? "On your device" : "Cloud";
-  const expectedSource = isLocal ? InferenceSource.ON_DEVICE : InferenceSource.IN_CLOUD;
+  const title = isLocal ? "Quick hybrid analysis" : "Full Cloud analysis";
+  const isLocalCloudFallback = isLocal && result.inferenceSource === InferenceSource.IN_CLOUD;
+  const badgeLabel = isLocal
+    ? (isLocalCloudFallback ? "Cloud fallback" : "On your device")
+    : "Cloud";
+  const badgeSource = isLocal
+    ? (isLocalCloudFallback ? "Cloud" : "On your device")
+    : "Cloud";
+  const hasResolvedSource = result.status === "success" && (
+    isLocal
+      ? [InferenceSource.ON_DEVICE, InferenceSource.IN_CLOUD].includes(result.inferenceSource)
+      : result.inferenceSource === InferenceSource.IN_CLOUD
+  );
   const action = isLocal ? "retry-analysis-local" : "run-analysis-cloud";
   const timer = result.status === "loading" && result.startedAt !== null
     ? (performance.now() - result.startedAt) / 1000
@@ -1809,7 +1829,7 @@ function analysisStageMarkup(source, match) {
     ? `<p class="analysis-stage-idle">Waiting for match data…</p>`
     : `
       <div class="analysis-stage-idle">
-        <p>Run the full Cloud report independently of the on-device summary.</p>
+        <p>Run the full Cloud tactical war-room plan independently of the quick hybrid summary.</p>
         <button class="button button-secondary button-small" type="button" data-action="run-analysis-cloud">
           Get full analysis
         </button>
@@ -1817,10 +1837,13 @@ function analysisStageMarkup(source, match) {
     `;
 
   if (result.status === "loading") {
+    const loadingText = isLocal
+      ? (result.loadingNote || "Writing a quick analysis on your device…")
+      : "Preparing the full analysis in Cloud…";
     content = `
       <div class="analysis-stage-loading" role="status">
         <span class="spinner" aria-hidden="true"></span>
-        <p>${isLocal ? "Writing a quick analysis on your device…" : "Preparing the full analysis in Cloud…"}</p>
+        <p>${escapeHTML(loadingText)}</p>
       </div>
     `;
   } else if (result.status === "error") {
@@ -1830,14 +1853,17 @@ function analysisStageMarkup(source, match) {
       <div class="analysis-stage-error" role="alert">
         <p>${escapeHTML(result.errorMessage)}</p>
         ${localUnavailable
-          ? `<p class="analysis-stage-error-note">Test in a supported desktop browser with on-device inference enabled. Connect once to prepare the local model, then retry.</p>`
+          ? `<p class="analysis-stage-error-note">On-device inference is unavailable and offline/cloud fallback could not run. Connect online or enable Chrome Gemini Nano, then retry.</p>`
           : ""}
         <button class="button button-secondary button-small" type="button" data-action="${action}">Retry</button>
       </div>
     `;
   } else if (result.status === "success") {
+    const fallbackBanner = isLocal && result.fallbackUsed
+      ? `<p class="hybrid-fallback-note">On-device analysis failed — this quick summary was automatically completed with Firebase AI Logic Cloud.</p>`
+      : "";
     content = isLocal
-      ? analysisSummaryMarkup(result.analysis.localSummary, match)
+      ? `${fallbackBanner}${analysisSummaryMarkup(result.analysis.localSummary, match)}`
       : cloudAnalysisMarkup(result.analysis, match);
   }
 
@@ -1846,8 +1872,8 @@ function analysisStageMarkup(source, match) {
       <header class="analysis-stage-header">
         <div>
           <h3 id="analysis-${source}-title">${title}</h3>
-          ${result.status === "success" && result.inferenceSource === expectedSource
-            ? `<span class="analysis-badge" data-source="${badge}">${badge}</span>`
+          ${hasResolvedSource
+            ? `<span class="analysis-badge" data-source="${badgeSource}">${badgeLabel}</span>`
             : ""}
         </div>
         <span class="analysis-stage-timer" data-analysis-timer="${source}">
@@ -3209,6 +3235,8 @@ async function runAnalysisStage(source, match, sessionRequestId) {
   result.errorMessage = "";
   result.errorCode = "";
   result.inferenceSource = "";
+  result.fallbackUsed = false;
+  result.loadingNote = "";
   result.elapsedMs = null;
   result.startedAt = performance.now();
   render();
@@ -3222,33 +3250,72 @@ async function runAnalysisStage(source, match, sessionRequestId) {
     }
   }, 250);
 
+  let activeSource = source;
   try {
-    const expectedSource = source === "local" ? InferenceSource.ON_DEVICE : InferenceSource.IN_CLOUD;
     let response;
     if (source === "local") {
       const localPrompt = buildLocalAnalysisPrompt(match);
-      const modelReady = await warmUpLocalModel(true);
-      if (!modelReady) {
-        throw localModelWarmupError ||
-          new Error("The on-device model could not be initialized.");
+      try {
+        const modelReady = await warmUpLocalModel(true);
+        if (!modelReady) {
+          throw localModelWarmupError ||
+            new Error("The on-device model could not be initialized.");
+        }
+        if (!isCurrentRequest() || result.status !== "loading") {
+          return;
+        }
+        const localResult = await withAnalysisTimeout(
+          localAnalysisModel.generateContent(localPrompt),
+          ON_DEVICE_ANALYSIS_TIMEOUT_MS,
+          "local",
+        );
+        if (!isCurrentRequest()) {
+          return;
+        }
+        response = localResult.response;
+        const responseText = response.text();
+        if (!responseText.trim()) {
+          throw new Error("The local analysis returned an empty response.");
+        }
+        result.analysis = normalizeLocalAnalysis(responseText, match);
+        if (isCurrentRequest() && result.status === "loading") {
+          result.inferenceSource = InferenceSource.ON_DEVICE;
+          result.fallbackUsed = false;
+          result.status = "success";
+        }
+      } catch (localError) {
+        if (!isCurrentRequest() || result.status !== "loading") {
+          return;
+        }
+        if (!isOnline() || !quickCloudFallbackModel) {
+          throw localError;
+        }
+        console.warn(
+              "On-device analysis failed; falling back to Firebase AI Logic Cloud.",
+          localError,
+        );
+        activeSource = "cloud";
+            result.loadingNote = "On-device analysis failed — falling back to Firebase AI Logic Cloud…";
+        render();
+        const fallbackResult = await withAnalysisTimeout(
+          quickCloudFallbackModel.generateContent(localPrompt),
+          CLOUD_ANALYSIS_TIMEOUT_MS,
+          "cloud",
+        );
+        if (!isCurrentRequest()) {
+          return;
+        }
+        const fallbackText = fallbackResult.response.text();
+        if (!fallbackText.trim()) {
+          throw new Error("The Cloud fallback model returned an empty response.");
+        }
+        result.analysis = normalizeLocalAnalysis(fallbackText, match);
+        if (isCurrentRequest() && result.status === "loading") {
+          result.inferenceSource = InferenceSource.IN_CLOUD;
+          result.fallbackUsed = true;
+          result.status = "success";
+        }
       }
-      if (!isCurrentRequest() || result.status !== "loading") {
-        return;
-      }
-      const localResult = await withAnalysisTimeout(
-        localAnalysisModel.generateContent(localPrompt),
-        ON_DEVICE_ANALYSIS_TIMEOUT_MS,
-        "local",
-      );
-      if (!isCurrentRequest()) {
-        return;
-      }
-      response = localResult.response;
-      const responseText = response.text();
-      if (!responseText.trim()) {
-        throw new Error("The local analysis returned an empty response.");
-      }
-      result.analysis = normalizeLocalAnalysis(responseText, match);
     } else {
       if (!isOnline()) {
         const error = new Error("Cloud analysis cannot run while offline.");
@@ -3275,17 +3342,17 @@ async function runAnalysisStage(source, match, sessionRequestId) {
         throw new Error("The Cloud model returned an empty analysis.");
       }
       result.analysis = normalizeAnalysis(responseText, match);
-    }
-    if (isCurrentRequest() && result.status === "loading") {
-      result.inferenceSource = expectedSource;
-      result.status = "success";
+      if (isCurrentRequest() && result.status === "loading") {
+        result.inferenceSource = InferenceSource.IN_CLOUD;
+        result.status = "success";
+      }
     }
   } catch (error) {
     if (isCurrentRequest() && result.status === "loading") {
       result.status = "error";
       result.errorCode = error?.code || "";
-      result.errorMessage = analysisStageFailureMessage(error, source);
-      logAnalysisFailure(source, error);
+      result.errorMessage = analysisStageFailureMessage(error, activeSource);
+      logAnalysisFailure(activeSource, error);
     }
   } finally {
     if (result.timerId !== null) {
@@ -3428,7 +3495,10 @@ function downloadMatchPDF(match) {
   };
 
   if (quickSummary) {
-    addAnalysisSection("Quick analysis · On your device", [
+    const quickTitle = stagesForMatch?.local.fallbackUsed
+      ? "Quick hybrid analysis · Cloud fallback"
+      : "Quick hybrid analysis · On your device";
+    addAnalysisSection(quickTitle, [
       ["Match storyline", quickSummary.matchNarrative],
       ["Strengths", (quickSummary.strengths || []).join("; ")],
       ["Weaknesses", (quickSummary.weaknesses || []).join("; ")],
