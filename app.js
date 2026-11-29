@@ -20,7 +20,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-ai.js";
 import { firebaseConfig, appCheckSiteKey } from "./firebase-config.js";
 
-const ON_DEVICE_ANALYSIS_TIMEOUT_MS = 400000;
+const ON_DEVICE_ANALYSIS_TIMEOUT_MS = 30000;
 const CLOUD_ANALYSIS_TIMEOUT_MS = 40000;
 const MODEL_NAME = "gemini-flash-lite-latest";
 const localResponseSchema = {
@@ -2898,8 +2898,8 @@ function normalizeLocalAnalysis(rawText, match) {
     summary.keyObservation,
     summary.tacticalAdvice,
   ].join(" ").match(/\S+/g)?.length || 0;
-  if (wordCount > 170) {
-    const error = new Error("The on-device response exceeded the 170-word limit.");
+  if (wordCount > 50) {
+    const error = new Error("The quick analysis exceeded the 50-word limit.");
     error.code = "INVALID_AI_RESPONSE";
     throw error;
   }
@@ -2995,22 +2995,7 @@ function buildCloudAnalysisSystemPrompt() {
 }
 
 function buildLocalAnalysisSystemPrompt() {
-  const localShape = {
-    matchNarrative: "",
-    strengths: ["", "", ""],
-    weaknesses: ["", ""],
-    keyObservation: "",
-    tacticalAdvice: "",
-  };
-  return [
-    "Analyze this football match as a sharp, detailed tactical analyst.",
-    "Use ONLY the supplied match stats, topPerformers, and goalMoments in the user's JSON; never invent players, minutes, or numbers.",
-    "Write complete, insightful sentences referencing exact numbers (xG, shot conversion, pass accuracy, possession, or top performers).",
-    "Include: 1 matchNarrative (2 sentences summarizing the tactical story), up to 3 strengths, up to 2 weaknesses, 1 keyObservation (about a standout performer or goal moment), and 1 specific tacticalAdvice.",
-    "Return JSON only with exactly these fields and no extra fields:",
-    JSON.stringify(localShape),
-    "Keep total words across all fields at 160 words or fewer.",
-  ].join("\n");
+  return "Analyze only supplied match stats, players, and events; never invent. Return JSON only with exactly: matchNarrative, strengths (up to 3), weaknesses (up to 2), keyObservation, tacticalAdvice. Be concise, cite exact evidence; keep total response under 50 words.";
 }
 
 function buildLocalAnalysisPrompt(match) {
