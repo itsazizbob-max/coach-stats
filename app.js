@@ -20,7 +20,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-ai.js";
 import { firebaseConfig, appCheckSiteKey } from "./firebase-config.js";
 
-const ON_DEVICE_ANALYSIS_TIMEOUT_MS = 300000;
+const ON_DEVICE_ANALYSIS_TIMEOUT_MS = 400000;
 const CLOUD_ANALYSIS_TIMEOUT_MS = 40000;
 const MODEL_NAME = "gemini-flash-lite-latest";
 const localResponseSchema = {

@@ -1,4 +1,4 @@
-const CACHE_NAME = "coach-stats-v47";
+const CACHE_NAME = "coach-stats-v48";
 const FIREBASE_SDK_URLS = [
   "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js",
   "https://www.gstatic.com/firebasejs/13.4.0/firebase-app-check.js",
@@ -38,7 +38,7 @@ const APP_FILES = [
   "./",
   "./index.html",
   "./style.css?v=28",
-  "./app.js?v=44",
+  "./app.js?v=45",
   "./firebase-config.js",
   "./assets/coach-stats-logo.svg",
   "./assets/stadium-hero.jpg",
