@@ -2849,6 +2849,13 @@ function normalizeTextList(value, limit = 2) {
     .slice(0, limit);
 }
 
+function truncateTextWords(value, maxWords) {
+  const words = value.match(/\S+/g) || [];
+  return words.length > maxWords
+    ? `${words.slice(0, maxWords - 1).join(" ")}…`
+    : value;
+}
+
 function normalizeAnalysis(rawText, match) {
   const parsed = parseCloudAnalysisJSON(rawText);
   if (!parsed) {
@@ -2885,11 +2892,13 @@ function normalizeLocalAnalysis(rawText, match) {
     throw error;
   }
   const summary = {
-    matchNarrative: analysisDisplayValue(parsed.matchNarrative),
-    strengths: normalizeTextList(parsed.strengths, 3),
-    weaknesses: normalizeTextList(parsed.weaknesses, 2),
-    keyObservation: analysisDisplayValue(parsed.keyObservation),
-    tacticalAdvice: analysisDisplayValue(parsed.tacticalAdvice),
+    matchNarrative: truncateTextWords(analysisDisplayValue(parsed.matchNarrative), 12),
+    strengths: normalizeTextList(parsed.strengths, 3)
+      .map((text) => truncateTextWords(text, 4)),
+    weaknesses: normalizeTextList(parsed.weaknesses, 2)
+      .map((text) => truncateTextWords(text, 4)),
+    keyObservation: truncateTextWords(analysisDisplayValue(parsed.keyObservation), 8),
+    tacticalAdvice: truncateTextWords(analysisDisplayValue(parsed.tacticalAdvice), 10),
   };
   const wordCount = [
     summary.matchNarrative,
