@@ -20,7 +20,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-ai.js";
 import { firebaseConfig, appCheckSiteKey } from "./firebase-config.js";
 
-const ON_DEVICE_ANALYSIS_TIMEOUT_MS = 300000;
+const ON_DEVICE_ANALYSIS_TIMEOUT_MS = 400000;
 const CLOUD_ANALYSIS_TIMEOUT_MS = 40000;
 const MODEL_NAME = "gemini-flash-lite-latest";
 const localResponseSchema = {
@@ -2995,7 +2995,7 @@ function buildCloudAnalysisSystemPrompt() {
 }
 
 function buildLocalAnalysisSystemPrompt() {
-  return "Use only supplied match data; invent nothing. Return JSON: matchNarrative, strengths (max 3), weaknesses (max 2), keyObservation, tacticalAdvice. Cite evidence; max 50 words.";
+  return "Analyze only supplied match stats, players, and events; never invent. Return JSON only with exactly: matchNarrative, strengths (up to 3), weaknesses (up to 2), keyObservation, tacticalAdvice. Be concise, cite exact evidence; keep total response under 50 words.";
 }
 
 function buildLocalAnalysisPrompt(match) {
